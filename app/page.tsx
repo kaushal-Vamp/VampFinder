@@ -1,0 +1,201 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { ForensicReport } from "@/components/ForensicReport";
+import { VerdictPill } from "@/components/ScoreBadge";
+import { ReportSkeleton } from "@/components/Skeletons";
+import type {
+  FeedFilterCategory,
+  FeedItem,
+  ForensicReport as ForensicReportType,
+} from "@/lib/types";
+
+const DEFAULT_MINT = "VAMPxOfficialDemo99999999999999999999999999";
+
+const FILTER_TABS: Array<{ id: FeedFilterCategory; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "good", label: "Good to Go" },
+  { id: "caution", label: "Caution" },
+  { id: "high_risk", label: "High Risk" },
+];
+
+function formatUsdCompact(val: number | null): string {
+  if (val === null || Number.isNaN(val)) return "—";
+  if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(2)}M`;
+  if (val >= 1_000) return `$${(val / 1_000).toFixed(1)}K`;
+  return `$${Math.round(val)}`;
+}
+
+export default function TerminalHomePage() {
+  const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
+  const [feedLoading, setFeedLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<FeedFilterCategory>("all");
+
+  const [selectedMint, setSelectedMint] = useState<string>(DEFAULT_MINT);
+  const [report, setReport] = useState<ForensicReportType | null>(null);
+  const [reportLoading, setReportLoading] = useState(true);
+  const [rescanning, setRescanning] = useState(false);
+
+  const loadFeed = useCallback(async () => {
+    setFeedLoading(true);
+    try {
+      const res = await fetch("/api/feed", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setFeedItems(Array.isArray(data.items) ? data.items : []);
+      }
+    } finally {
+      setFeedLoading(false);
+    }
+  }, []);
+
+  const loadReport = useCallback(async (mint: string, fresh = false) => {
+    if (fresh) setRescanning(true);
+    else setReportLoading(true);
+    try {
+      const res = await fetch(
+        `/api/scan/${encodeURIComponent(mint)}${fresh ? "?fresh=true" : ""}`,
+        { cache: "no-store" }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as ForensicReportType;
+        setReport(data);
+      }
+    } finally {
+      setReportLoading(false);
+      setRescanning(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFeed();
+  }, [loadFeed]);
+
+  useEffect(() => {
+    loadReport(selectedMint, false);
+  }, [selectedMint, loadReport]);
+
+  const filteredItems = useMemo(() => {
+    if (activeTab === "all") return feedItems;
+    return feedItems.filter((item) => item.category === activeTab);
+  }, [feedItems, activeTab]);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Pump.fun-Style Token Board */}
+        <aside className="lg:col-span-4 vamp-card rounded-xl p-4 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
+                Solana Token Board
+              </h2>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Click any token to inspect its 4-section audit
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadFeed}
+              disabled={feedLoading}
+              aria-label="Refresh board"
+              className="p-1.5 rounded-md vamp-inner text-[var(--text-muted)] hover:text-[#4ADE80] cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${feedLoading ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {FILTER_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#4ADE80] text-[#0E1014] border-[#4ADE80]"
+                      : "vamp-inner text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2 max-h-[920px] overflow-y-auto pr-1">
+            {feedLoading && feedItems.length === 0 ? (
+              <div className="space-y-2 animate-pulse">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-20 rounded-lg vamp-inner" />
+                ))}
+              </div>
+            ) : (
+              filteredItems.map((item) => {
+                const isSelected = item.mintAddress === selectedMint;
+                return (
+                  <button
+                    key={item.mintAddress}
+                    type="button"
+                    onClick={() => setSelectedMint(item.mintAddress)}
+                    className={`w-full text-left rounded-lg border p-3 transition-colors cursor-pointer ${
+                      isSelected
+                        ? "border-[#4ADE80] bg-[#4ADE80]/10"
+                        : "vamp-inner hover:border-[var(--text-muted)]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-xs text-[var(--text-primary)] truncate">
+                            {item.name}
+                          </span>
+                          <span className="font-mono-data text-[11px] font-bold text-[#4ADE80]">
+                            ${item.symbol}
+                          </span>
+                        </div>
+                        <p className="font-mono-data text-[10px] text-[var(--text-muted)] mt-0.5">
+                          Liq {formatUsdCompact(item.liquidityUsd)} · MCap{" "}
+                          {formatUsdCompact(item.marketCapUsd)}
+                        </p>
+                      </div>
+                      <span className="font-mono-data text-sm font-extrabold text-[var(--text-primary)] shrink-0">
+                        {item.score}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <VerdictPill verdict={item.verdict} />
+                      {item.isOfficialVamp && (
+                        <span className="text-[10px] font-bold text-[#4ADE80]">
+                          OFFICIAL
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Right Column: Full 4-Section Forensic Report */}
+        <section className="lg:col-span-8 min-w-0">
+          {reportLoading || !report ? (
+            <ReportSkeleton />
+          ) : (
+            <ForensicReport
+              report={report}
+              compact
+              onRescan={() => loadReport(selectedMint, true)}
+              rescanning={rescanning}
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

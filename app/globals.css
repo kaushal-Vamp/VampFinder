@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #0e1014;
+  --bg-card: #13161b;
+  --bg-inner: #1a1e26;
+  --border-hairline: #2a2d38;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-mint: #4ade80;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-crimson: #f43f5e;
+}
+
+.light {
+  --bg-canvas: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-inner: #f1f5f9;
+  --border-hairline: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --accent-mint: #059669;
+  --accent-emerald: #059669;
+  --accent-amber: #d97706;
+  --accent-crimson: #e11d48;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.vamp-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+}
+
+.vamp-inner {
+  background-color: var(--bg-inner);
+  border: 1px solid var(--border-hairline);
+}
+
+.vamp-divider {
+  border-color: var(--border-hairline);
+}
