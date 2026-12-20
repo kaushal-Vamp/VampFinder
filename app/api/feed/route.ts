@@ -9,9 +9,10 @@ export async function GET() {
     return NextResponse.json({ items, updatedAt: new Date().toISOString() });
   } catch (err) {
     console.error("Feed error:", err);
-    return NextResponse.json(
-      { error: "Failed to fetch live Solana feed.", items: [] },
-      { status: 500 }
-    );
+    return NextResponse.json({
+      items: [],
+      updatedAt: new Date().toISOString(),
+      fallback: true,
+    });
   }
 }

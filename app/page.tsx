@@ -35,6 +35,7 @@ export default function TerminalHomePage() {
   const [selectedMint, setSelectedMint] = useState<string>(DEFAULT_MINT);
   const [report, setReport] = useState<ForensicReportType | null>(null);
   const [reportLoading, setReportLoading] = useState(true);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [rescanning, setRescanning] = useState(false);
 
   const loadFeed = useCallback(async () => {
@@ -43,7 +44,13 @@ export default function TerminalHomePage() {
       const res = await fetch("/api/feed", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setFeedItems(Array.isArray(data.items) ? data.items : []);
+        const items: FeedItem[] = Array.isArray(data.items) ? data.items : [];
+        setFeedItems(items);
+        if (items.length > 0) {
+          setSelectedMint((prev) =>
+            items.some((i) => i.mintAddress === prev) ? prev : items[0].mintAddress
+          );
+        }
       }
     } finally {
       setFeedLoading(false);
@@ -53,15 +60,19 @@ export default function TerminalHomePage() {
   const loadReport = useCallback(async (mint: string, fresh = false) => {
     if (fresh) setRescanning(true);
     else setReportLoading(true);
+    setReportError(null);
     try {
       const res = await fetch(
         `/api/scan/${encodeURIComponent(mint)}${fresh ? "?fresh=true" : ""}`,
         { cache: "no-store" }
       );
-      if (res.ok) {
-        const data = (await res.json()) as ForensicReportType;
-        setReport(data);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
+      const data = (await res.json()) as ForensicReportType;
+      setReport(data);
+    } catch {
+      setReportError("Unable to load forensic report. Click Retry to scan again.");
     } finally {
       setReportLoading(false);
       setRescanning(false);
@@ -133,6 +144,10 @@ export default function TerminalHomePage() {
                   <div key={i} className="h-20 rounded-lg vamp-inner" />
                 ))}
               </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="rounded-lg vamp-inner p-4 text-xs text-[var(--text-muted)] text-center">
+                No tokens in this filter.
+              </div>
             ) : (
               filteredItems.map((item) => {
                 const isSelected = item.mintAddress === selectedMint;
@@ -184,8 +199,21 @@ export default function TerminalHomePage() {
 
         {/* Right Column: Full 4-Section Forensic Report */}
         <section className="lg:col-span-8 min-w-0">
-          {reportLoading || !report ? (
+          {reportLoading ? (
             <ReportSkeleton />
+          ) : reportError || !report ? (
+            <div className="vamp-card rounded-xl p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {reportError || "Report unavailable"}
+              </p>
+              <button
+                type="button"
+                onClick={() => loadReport(selectedMint, true)}
+                className="px-4 py-2 rounded-lg text-xs font-extrabold bg-[#4ADE80] text-[#0E1014] cursor-pointer"
+              >
+                Retry Scan
+              </button>
+            </div>
           ) : (
             <ForensicReport
               report={report}
