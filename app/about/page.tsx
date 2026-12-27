@@ -93,17 +93,17 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Built by VAMP */}
+      {/* Built by Kaushal (VAMP) */}
       <section className="vamp-card rounded-2xl p-5 sm:p-7 space-y-3 min-w-0">
         <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-[#00ff88]">
-          Built by VAMP
+          Builder Profile
         </span>
         <h2 className="text-xl font-extrabold text-[var(--text-primary)]">
-          Independent Solana Builder
+          Built by Kaushal (VAMP)
         </h2>
         <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-          An independent Solana builder focused on risk checks, on-chain
-          forensics, and protecting traders from recycled rugs, copycat
+          An independent Solana builder focused on on-chain forensics, risk
+          checks, and protecting Solana traders from recycled rugs, copycat
           launches, and suspicious wallet clusters.
         </p>
       </section>

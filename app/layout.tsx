@@ -5,7 +5,6 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Header } from "@/components/Header";
 import { SiteFooter } from "@/components/SiteFooter";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -60,9 +59,8 @@ export default function RootLayout({
         )}
         <ThemeProvider>
           <Header />
-          <main className="flex-1 min-w-0 pb-20 md:pb-0">{children}</main>
+          <main className="flex-1 min-w-0">{children}</main>
           <SiteFooter />
-          <MobileBottomNav />
         </ThemeProvider>
       </body>
     </html>

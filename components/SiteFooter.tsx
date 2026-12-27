@@ -15,16 +15,13 @@ export function SiteFooter() {
           className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[var(--text-secondary)]"
         >
           <Link href="/" className="hover:text-[#00ff88] transition-colors">
-            Scanner
-          </Link>
-          <Link href="/stream" className="hover:text-[#00ff88] transition-colors">
-            Live Stream
+            Scan
           </Link>
           <Link href="/guides" className="hover:text-[#00ff88] transition-colors">
             Guides
           </Link>
-          <Link href="/methodology" className="hover:text-[#00ff88] transition-colors">
-            Methodology
+          <Link href="/roadmap" className="hover:text-[#00ff88] transition-colors">
+            Roadmap
           </Link>
           <Link href="/about" className="hover:text-[#00ff88] transition-colors">
             About

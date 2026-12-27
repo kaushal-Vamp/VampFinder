@@ -46,7 +46,7 @@ const NAV_LINKS = [
   { href: "/", label: "Scan" },
   { href: "/stream", label: "Stream" },
   { href: "/guides", label: "Guides" },
-  { href: "/methodology", label: "Methodology" },
+  { href: "/roadmap", label: "Roadmap" },
   { href: "/about", label: "About" },
   { href: "/disclaimer", label: "Disclaimer" },
 ];
