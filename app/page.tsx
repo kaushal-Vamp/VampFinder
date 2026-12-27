@@ -11,7 +11,7 @@ import type {
   ForensicReport as ForensicReportType,
 } from "@/lib/types";
 
-const DEFAULT_MINT = "VAMPxOfficialDemo99999999999999999999999999";
+const DEFAULT_MINT = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"; // $BONK
 
 const FILTER_TABS: Array<{ id: FeedFilterCategory; label: string }> = [
   { id: "all", label: "All" },

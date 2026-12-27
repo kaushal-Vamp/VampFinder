@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,43 +14,33 @@ import {
 } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 
-const QUICK_SAMPLES = [
+export interface RecentScanEntry {
+  address: string;
+  symbol: string;
+  score?: number;
+  verdict?: string;
+}
+
+const DEFAULT_REAL_TOKENS: RecentScanEntry[] = [
   {
-    label: "$VAMP",
-    badge: "Demo · Clean",
-    address: "VAMPxOfficialDemo99999999999999999999999999",
-    dot: "bg-[#00ff88]",
-    tone: "text-[#00ff88]",
-  },
-  {
-    label: "$BONK",
-    badge: "Live · Clean",
+    symbol: "$BONK",
     address: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-    dot: "bg-[#00ff88]",
-    tone: "text-[#00ff88]",
   },
   {
-    label: "$PEPECAT",
-    badge: "Demo · Caution",
-    address: "PEPECAT7xDemoCautionBundled11111111111111111",
-    dot: "bg-[#ffb020]",
-    tone: "text-[#ffb020]",
+    symbol: "$WIF",
+    address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
   },
   {
-    label: "$AIFROG",
-    badge: "Demo · High Risk",
-    address: "AIFrog9xDemoHighRisk111111111111111111111111",
-    dot: "bg-[#ff3b5c]",
-    tone: "text-[#ff3b5c]",
+    symbol: "$POPCAT",
+    address: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
   },
   {
-    label: "$ZK256",
-    badge: "Demo · Capped",
-    address: "ZK256xDemoCritical9999999999999999999999999",
-    dot: "bg-[#ff3b5c]",
-    tone: "text-[#ff3b5c]",
+    symbol: "$JUP",
+    address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
   },
 ];
+
+const RECENT_STORAGE_KEY = "vampfinder_recent_scans";
 
 const NAV_LINKS = [
   { href: "/", label: "Scan" },
@@ -61,6 +51,27 @@ const NAV_LINKS = [
   { href: "/disclaimer", label: "Disclaimer" },
 ];
 
+export function pushRecentScanToStorage(entry: RecentScanEntry) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(RECENT_STORAGE_KEY);
+    const parsed: RecentScanEntry[] = raw ? JSON.parse(raw) : [];
+    const filtered = parsed.filter((i) => i.address !== entry.address);
+    const next = [entry, ...filtered].slice(0, 10);
+    window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("vampfinder-recent-updated"));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getScoreDot(score?: number): string {
+  if (typeof score !== "number") return "bg-[#8b95a7]";
+  if (score >= 70) return "bg-[#00ff88]";
+  if (score >= 40) return "bg-[#ffb020]";
+  return "bg-[#ff3b5c]";
+}
+
 export function Header() {
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
@@ -69,6 +80,37 @@ export function Header() {
   const [resolving, setResolving] = useState(false);
   const [evmNotice, setEvmNotice] = useState(false);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+  const [recentTokens, setRecentTokens] =
+    useState<RecentScanEntry[]>(DEFAULT_REAL_TOKENS);
+
+  useEffect(() => {
+    const syncRecent = () => {
+      try {
+        const raw = window.localStorage.getItem(RECENT_STORAGE_KEY);
+        if (!raw) {
+          setRecentTokens(DEFAULT_REAL_TOKENS);
+          return;
+        }
+        const stored: RecentScanEntry[] = JSON.parse(raw);
+        const seen = new Set(stored.map((s) => s.address));
+        const merged = [
+          ...stored,
+          ...DEFAULT_REAL_TOKENS.filter((d) => !seen.has(d.address)),
+        ].slice(0, 10);
+        setRecentTokens(merged);
+      } catch {
+        setRecentTokens(DEFAULT_REAL_TOKENS);
+      }
+    };
+
+    syncRecent();
+    window.addEventListener("vampfinder-recent-updated", syncRecent);
+    window.addEventListener("storage", syncRecent);
+    return () => {
+      window.removeEventListener("vampfinder-recent-updated", syncRecent);
+      window.removeEventListener("storage", syncRecent);
+    };
+  }, []);
 
   const navigateForInput = async (raw: string) => {
     const trimmed = raw.trim();
@@ -81,9 +123,11 @@ export function Header() {
     setEvmNotice(false);
 
     const upper = trimmed.toUpperCase().replace(/^\$/, "");
-    const sample = QUICK_SAMPLES.find((s) => s.label.replace("$", "") === upper);
-    if (sample) {
-      router.push(`/token/${sample.address}`);
+    const known = DEFAULT_REAL_TOKENS.find(
+      (s) => s.symbol.replace("$", "") === upper
+    );
+    if (known) {
+      router.push(`/token/${known.address}`);
       return;
     }
 
@@ -128,32 +172,32 @@ export function Header() {
   return (
     <header className="border-b vamp-divider bg-[var(--bg-card)] w-full overflow-x-hidden">
       {/* Compact Top "Recently Scanned" Ticker Strip */}
-      <div className="border-b vamp-divider bg-[#0b0e11]">
+      <div className="border-b vamp-divider bg-[#0b0e11] w-full overflow-hidden">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-9 flex items-center gap-2 overflow-x-auto no-scrollbar">
           <span className="shrink-0 text-[10px] font-mono-data font-bold uppercase tracking-wider text-[var(--text-muted)] pr-2 border-r vamp-divider">
             Recently Scanned
           </span>
-          {QUICK_SAMPLES.map((item) => (
+          {recentTokens.map((item) => (
             <Link
               key={item.address}
               href={`/token/${item.address}`}
               className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border vamp-divider bg-[#131720] hover:border-[#00ff88]/60 transition-colors"
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${item.dot}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${getScoreDot(item.score)}`} />
               <span className="font-mono-data text-[11px] font-bold text-[#f8fafc]">
-                {item.label}
+                {item.symbol.startsWith("$") ? item.symbol : `$${item.symbol}`}
               </span>
-              <span className={`hidden sm:inline text-[10px] font-medium ${item.tone}`}>
-                {item.badge}
+              <span className="text-[10px] font-mono-data text-[var(--text-muted)]">
+                {typeof item.score === "number" ? `${item.score}/100` : "Click to Scan"}
               </span>
             </Link>
           ))}
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 space-y-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 space-y-3 min-w-0">
         {/* Top Row: Brand, Nav Links, Theme Toggle */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3 min-w-0">
           <Link href="/" className="flex items-center gap-2.5 min-w-0 shrink-0">
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#00ff88]/10 border border-[#00ff88]/30 shrink-0">
               <ShieldAlert className="w-4 h-4 text-[#00ff88]" />
@@ -173,7 +217,7 @@ export function Header() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <nav className="hidden md:flex items-center gap-1 text-xs">
               {NAV_LINKS.map((link) => {
                 const active = pathname === link.href;
@@ -215,7 +259,7 @@ export function Header() {
         </div>
 
         {/* 1-Tap Contract Address Search Bar with Paste Button */}
-        <form onSubmit={handleSearch} className="space-y-2">
+        <form onSubmit={handleSearch} className="space-y-2 min-w-0">
           <div className="flex items-center gap-1.5 sm:gap-2 rounded-xl border vamp-divider bg-[var(--bg-canvas)] p-1.5 sm:px-2.5 focus-within:border-[#00ff88] transition-colors min-w-0">
             <Search className="hidden sm:block w-4 h-4 text-[var(--text-muted)] shrink-0 ml-1" />
             <input

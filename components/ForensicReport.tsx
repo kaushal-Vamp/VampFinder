@@ -23,6 +23,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { trackShareVerdict, trackTokenScan } from "@/lib/analytics";
+import { pushRecentScanToStorage } from "./Header";
 import { useTheme } from "./ThemeProvider";
 import { getVerdictStyles, StatusPill, VerdictPill } from "./ScoreBadge";
 import type { ForensicReport as ForensicReportType } from "@/lib/types";
@@ -73,6 +74,12 @@ export function ForensicReport({
       verdict: report.verdict,
       cached: report.cached,
     });
+    pushRecentScanToStorage({
+      address: report.mintAddress,
+      symbol: report.symbol,
+      score: report.score,
+      verdict: report.verdict,
+    });
   }, [report.mintAddress, report.scannedAt, report.score, report.symbol, report.verdict, report.cached]);
 
   const copyText = (text: string, key: string) => {
@@ -81,12 +88,13 @@ export function ForensicReport({
     setTimeout(() => setCopiedKey(null), 1800);
   };
 
+  const jupiterUrl = `https://jup.ag/swap/SOL-${report.mintAddress}`;
+  const dexScreenerUrl = `https://dexscreener.com/solana/${report.mintAddress}`;
+  const pumpFunUrl = `https://pump.fun/coin/${report.mintAddress}`;
+
   const handleShareVerdict = async () => {
-    const shareUrl =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/token/${report.mintAddress}`
-        : `https://vampfinder.online/token/${report.mintAddress}`;
-    const shareText = `VAMPFinder verdict for $${report.symbol}: ${report.score}/100 (${report.verdict}) — ${shareUrl}`;
+    const shareUrl = `https://vampfinder.online/token/${report.mintAddress}`;
+    const shareText = `VAMPFinder verdict for $${report.symbol}: ${report.score}/100 (${report.verdict})\nScan: ${shareUrl}\nTrade: ${jupiterUrl}`;
 
     trackShareVerdict({
       symbol: report.symbol,
@@ -152,7 +160,7 @@ export function ForensicReport({
       {/* SECTION 01 — PEOPLE & FACES BEHIND THE COIN (MUST APPEAR FIRST)   */}
       {/* ================================================================= */}
       <section className="space-y-4">
-        <div className="vamp-card rounded-xl overflow-hidden">
+        <div className="vamp-card rounded-xl overflow-hidden min-w-0">
           <div className={`h-2 w-full ${verdictStyle.stripe}`} />
 
           <div className="p-5 sm:p-6 space-y-5">
@@ -243,10 +251,41 @@ export function ForensicReport({
                       ) : (
                         <>
                           <Share2 className="w-3.5 h-3.5" />
-                          Share Verdict
+                          Share Verdict + Trade Link
                         </>
                       )}
                     </button>
+                  </div>
+
+                  {/* Quick Trade & Chart Links */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <a
+                      href={jupiterUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#00ff88] text-[#0b0e11] hover:opacity-90 transition-opacity whitespace-nowrap"
+                    >
+                      Trade on Jupiter
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={dexScreenerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold vamp-inner text-[var(--text-primary)] hover:border-[#00ff88]/60 transition-colors whitespace-nowrap"
+                    >
+                      View on DexScreener
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={pumpFunUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold vamp-inner text-[var(--text-primary)] hover:border-[#00ff88]/60 transition-colors whitespace-nowrap"
+                    >
+                      View on Pump.fun
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 </div>
               </div>

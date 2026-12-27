@@ -1698,6 +1698,13 @@ interface DexProfileOrBoost {
 }
 
 export async function fetchLiveSolanaFeed(): Promise<FeedItem[]> {
+  const realSeedMints = [
+    BONK_MINT, // $BONK
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", // $WIF
+    "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", // $POPCAT
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", // $JUP
+  ];
+
   const [profilesRes, boostsRes] = await Promise.allSettled([
     fetchJsonWithTimeout<DexProfileOrBoost[]>(
       "https://api.dexscreener.com/token-profiles/latest/v1",
@@ -1709,7 +1716,7 @@ export async function fetchLiveSolanaFeed(): Promise<FeedItem[]> {
     ),
   ]);
 
-  const seen = new Set<string>();
+  const seen = new Set<string>(realSeedMints);
   const candidates: DexProfileOrBoost[] = [];
 
   for (const res of [profilesRes, boostsRes]) {
@@ -1728,39 +1735,28 @@ export async function fetchLiveSolanaFeed(): Promise<FeedItem[]> {
   }
 
   const topCandidates = candidates.slice(0, 6);
-  const [vamp, bonk, pepecat, aifrog, zk256, ...liveResults] =
-    await Promise.allSettled([
-      buildVampOfficialDemoReport(),
-      scanSolanaToken(BONK_MINT),
-      buildPepeCatDemoReport(),
-      buildAiFrogDemoReport(),
-      buildZk256DemoReport(),
-      ...topCandidates.map((c) => scanSolanaToken(c.tokenAddress!)),
-    ]);
+  const allMints = [...realSeedMints, ...topCandidates.map((c) => c.tokenAddress!)];
+  const liveResults = await Promise.allSettled(
+    allMints.map((mint) => scanSolanaToken(mint))
+  );
 
   const items: FeedItem[] = [];
 
-  const pushReport = (
-    report: ForensicReport,
-    icon?: string | null,
-    desc?: string | null
-  ) => {
+  for (let i = 0; i < liveResults.length; i++) {
+    const r = liveResults[i];
+    if (r.status !== "fulfilled") continue;
+    const report = r.value;
+    const meta = i >= realSeedMints.length ? topCandidates[i - realSeedMints.length] : null;
     const hasRecycled = report.section2.recycledSocials.length > 0;
-    let category: Exclude<FeedFilterCategory, "all"> = "high_risk";
-    if (report.score >= 70) {
-      category = "good";
-    } else if (report.score >= 40) {
-      category = "caution";
-    } else {
-      category = "high_risk";
-    }
+    const category: Exclude<FeedFilterCategory, "all"> =
+      report.score >= 70 ? "good" : report.score >= 40 ? "caution" : "high_risk";
 
     items.push({
       mintAddress: report.mintAddress,
       name: report.name,
       symbol: report.symbol,
-      logoUrl: report.logoUrl || icon || null,
-      description: desc || null,
+      logoUrl: report.logoUrl || meta?.icon || null,
+      description: meta?.description || null,
       score: report.score,
       verdict: report.verdict,
       category,
@@ -1768,34 +1764,9 @@ export async function fetchLiveSolanaFeed(): Promise<FeedItem[]> {
       marketCapUsd: report.section4.marketCapUsd,
       hasRecycledSocial: hasRecycled,
       summaryFlag:
-        report.section1.takeaways[0] || "Automated forensic pre-check completed.",
+        report.section1.takeaways[0] || "Automated forensic scan completed.",
       scannedAt: report.scannedAt,
-      isOfficialVamp: report.section1.isOfficialVampToken,
     });
-  };
-
-  if (vamp.status === "fulfilled") {
-    pushReport(vamp.value, null, "Official VAMPFinder Token · Clean dev wallet");
-  }
-  if (bonk.status === "fulfilled") {
-    pushReport(bonk.value, null, "Original / Clean Solana community token");
-  }
-  if (pepecat.status === "fulfilled") {
-    pushReport(pepecat.value, null, "Copycat / Caution · 21.5% Block-0 bundle");
-  }
-  if (aifrog.status === "fulfilled") {
-    pushReport(aifrog.value, null, "High Risk · X renamed 3x & recycled socials");
-  }
-  if (zk256.status === "fulfilled") {
-    pushReport(zk256.value, null, "High Risk / Capped · 0 socials & 18.5x churn");
-  }
-
-  for (let i = 0; i < liveResults.length; i++) {
-    const r = liveResults[i];
-    const meta = topCandidates[i];
-    if (r.status === "fulfilled") {
-      pushReport(r.value, meta.icon || null, meta.description || null);
-    }
   }
 
   return items;
