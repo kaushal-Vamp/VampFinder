@@ -6,6 +6,7 @@ import {
   ZK256_MINT,
 } from "@/lib/db";
 import { scanSolanaToken } from "@/lib/scanner";
+import type { ForensicReport } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,10 @@ const DEMO_ALLOWLIST = new Set([
   ZK256_MINT,
 ]);
 
+// 90-second in-memory cache keyed by contract address (60-120s window)
+const SCAN_CACHE_TTL_MS = 90_000;
+const routeCache = new Map<string, { report: ForensicReport; ts: number }>();
+
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ address: string }> }
@@ -25,7 +30,10 @@ export async function GET(
     const { address } = await context.params;
     const trimmed = (address || "").trim();
 
-    if (!trimmed || (!BASE58_MINT_RE.test(trimmed) && !DEMO_ALLOWLIST.has(trimmed))) {
+    if (
+      !trimmed ||
+      (!BASE58_MINT_RE.test(trimmed) && !DEMO_ALLOWLIST.has(trimmed))
+    ) {
       return NextResponse.json(
         {
           error:
@@ -36,7 +44,17 @@ export async function GET(
     }
 
     const fresh = req.nextUrl.searchParams.get("fresh") === "true";
+
+    if (!fresh) {
+      const hit = routeCache.get(trimmed);
+      if (hit && Date.now() - hit.ts <= SCAN_CACHE_TTL_MS) {
+        return NextResponse.json({ ...hit.report, cached: true });
+      }
+    }
+
     const report = await scanSolanaToken(trimmed, { fresh });
+    routeCache.set(trimmed, { report, ts: Date.now() });
+
     return NextResponse.json(report);
   } catch (err) {
     console.error("Scan error:", err);

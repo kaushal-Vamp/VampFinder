@@ -17,6 +17,7 @@ import {
   upsertTokenScan,
 } from "./db";
 import { detectTokenDuplicacy } from "./duplicacy";
+import { solanaRpcCall } from "./rpc";
 import { computeForensicScore, type ScoringInput } from "./scoring";
 import type {
   AuthorityStatus,
@@ -70,23 +71,10 @@ async function fetchSolanaRpcActivity(
   creatorAddress: string
 ): Promise<RpcWalletActivity | null> {
   try {
-    const res = await fetch("https://api.mainnet-beta.solana.com", {
-      method: "POST",
-      signal: AbortSignal.timeout(4500),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "getSignaturesForAddress",
-        params: [creatorAddress, { limit: 50 }],
-      }),
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      result?: Array<{ blockTime?: number | null }>;
-    };
-    const sigs = json.result;
+    const sigs = await solanaRpcCall<Array<{ blockTime?: number | null }>>(
+      "getSignaturesForAddress",
+      [creatorAddress, { limit: 50 }]
+    );
     if (!Array.isArray(sigs)) return null;
 
     const count = sigs.length;
@@ -1142,7 +1130,7 @@ export async function scanSolanaToken(
   if (trimmed === PEPECAT_MINT) return buildPepeCatDemoReport();
 
   if (!options.fresh) {
-    const cached = await getCachedReport(trimmed, 45_000);
+    const cached = await getCachedReport(trimmed, 90_000);
     if (cached) return cached;
   }
 

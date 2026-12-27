@@ -15,12 +15,14 @@ import {
   MessageCircle,
   Radio,
   RefreshCw,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
   UserX,
   Wallet,
 } from "lucide-react";
+import { trackShareVerdict, trackTokenScan } from "@/lib/analytics";
 import { useTheme } from "./ThemeProvider";
 import { getVerdictStyles, StatusPill, VerdictPill } from "./ScoreBadge";
 import type { ForensicReport as ForensicReportType } from "@/lib/types";
@@ -55,6 +57,7 @@ export function ForensicReport({
 }) {
   const { theme } = useTheme();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [sharedOk, setSharedOk] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -62,10 +65,51 @@ export function ForensicReport({
     return () => clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    trackTokenScan({
+      mintAddress: report.mintAddress,
+      symbol: report.symbol,
+      score: report.score,
+      verdict: report.verdict,
+      cached: report.cached,
+    });
+  }, [report.mintAddress, report.scannedAt, report.score, report.symbol, report.verdict, report.cached]);
+
   const copyText = (text: string, key: string) => {
     navigator.clipboard?.writeText(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 1800);
+  };
+
+  const handleShareVerdict = async () => {
+    const shareUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/token/${report.mintAddress}`
+        : `https://vampfinder.online/token/${report.mintAddress}`;
+    const shareText = `VAMPFinder verdict for $${report.symbol}: ${report.score}/100 (${report.verdict}) — ${shareUrl}`;
+
+    trackShareVerdict({
+      symbol: report.symbol,
+      score: report.score,
+      verdict: report.verdict,
+    });
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: `VAMPFinder — $${report.symbol} (${report.score}/100)`,
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share unsupported — fall back to clipboard
+      }
+    }
+
+    navigator.clipboard?.writeText(shareText);
+    setSharedOk(true);
+    setTimeout(() => setSharedOk(false), 2000);
   };
 
   const verdictStyle = getVerdictStyles(report.verdict);
@@ -162,13 +206,13 @@ export function ForensicReport({
                     <button
                       type="button"
                       onClick={() => copyText(report.mintAddress, "mint")}
-                      className="inline-flex items-center gap-1.5 font-mono-data text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] vamp-inner rounded-md px-2.5 py-1 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-mono-data text-[11px] sm:text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] vamp-inner rounded-md px-2.5 py-1 transition-colors cursor-pointer max-w-full min-w-0"
                     >
-                      <span>{report.mintAddress}</span>
+                      <span className="truncate">{report.mintAddress}</span>
                       {copiedKey === "mint" ? (
-                        <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                        <Check className="w-3.5 h-3.5 text-[#00ff88] shrink-0" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
                       )}
                     </button>
 
@@ -177,7 +221,7 @@ export function ForensicReport({
                         type="button"
                         onClick={onRescan}
                         disabled={rescanning}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-md vamp-inner hover:border-[#4ADE80] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-md vamp-inner hover:border-[#00ff88] transition-colors cursor-pointer"
                       >
                         <RefreshCw
                           className={`w-3.5 h-3.5 ${rescanning ? "animate-spin" : ""}`}
@@ -185,6 +229,24 @@ export function ForensicReport({
                         {rescanning ? "Scanning..." : "Re-scan"}
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={handleShareVerdict}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-md border border-[#00ff88]/35 bg-[#00ff88]/10 text-[#00ff88] hover:bg-[#00ff88]/20 transition-colors cursor-pointer"
+                    >
+                      {sharedOk ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Share2 className="w-3.5 h-3.5" />
+                          Share Verdict
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -373,10 +435,10 @@ export function ForensicReport({
                       href={`https://solscan.io/account/${section1.creatorWallet.address}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono-data text-xs font-semibold text-[var(--text-primary)] hover:underline inline-flex items-center gap-1"
+                      className="font-mono-data text-xs font-semibold text-[var(--text-primary)] hover:underline inline-flex items-center gap-1 break-all min-w-0"
                     >
-                      {section1.creatorWallet.address}
-                      <ExternalLink className="w-3 h-3" />
+                      <span className="truncate max-w-[220px] sm:max-w-none">{section1.creatorWallet.address}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
                     <button
                       type="button"

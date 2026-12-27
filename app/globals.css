@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #0e1014;
-  --bg-card: #13161b;
-  --bg-inner: #1a1e26;
-  --border-hairline: #2a2d38;
+  --bg-canvas: #0b0e11;
+  --bg-card: #131720;
+  --bg-inner: #1a1f2b;
+  --border-hairline: #232936;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --accent-mint: #4ade80;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-crimson: #f43f5e;
+  --text-muted: #8b95a7;
+  --accent-mint: #00ff88;
+  --accent-emerald: #00ff88;
+  --accent-amber: #ffb020;
+  --accent-crimson: #ff3b5c;
 }
 
 .light {
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #f5f7fa;
   --bg-card: #ffffff;
   --bg-inner: #f1f5f9;
   --border-hairline: #e2e8f0;
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
-  --accent-mint: #059669;
-  --accent-emerald: #059669;
+  --accent-mint: #00a85a;
+  --accent-emerald: #00a85a;
   --accent-amber: #d97706;
   --accent-crimson: #e11d48;
 }
@@ -35,6 +35,8 @@ body {
   font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 .font-mono-data {
@@ -53,4 +55,13 @@ body {
 
 .vamp-divider {
   border-color: var(--border-hairline);
+}
+
+/* Hide scrollbars on compact horizontal ticker strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

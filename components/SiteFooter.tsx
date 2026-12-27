@@ -34,12 +34,17 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/stream" className="hover:text-[#4ADE80] transition-colors">
+                <Link href="/stream" className="hover:text-[#00ff88] transition-colors">
                   Live Scanned Stream
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-[#4ADE80] transition-colors">
+                <Link href="/guides" className="hover:text-[#00ff88] transition-colors">
+                  Safety Guides
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="hover:text-[#00ff88] transition-colors">
                   About VAMPFinder
                 </Link>
               </li>

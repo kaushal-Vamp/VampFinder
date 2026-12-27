@@ -689,7 +689,7 @@ export async function findDbCopycat(
 
 export async function getCachedReport(
   mintAddress: string,
-  maxAgeMs = 45_000
+  maxAgeMs = 90_000
 ): Promise<ForensicReport | null> {
   try {
     const db = await ensureInitialized();
